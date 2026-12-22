@@ -250,24 +250,28 @@ async function shrink(file) {
 }
 
 function addPhoto(text, done, many) {
-  const input = h('input', {
-    type: 'file', accept: 'image/*', multiple: many, hidden: true, onchange: async e => {
-      const files = [...e.target.files], target = doc;
-      try {
-        for (let i = 0; i < files.length; i++) {
-          setStatus(`사진 올리는 중 ${i + 1}/${files.length}…`);
-          const url = await shrink(files[i]);
-          const { id } = await api('photoAdd', { data: url.split(',')[1] });
-          if (doc !== target) return;
-          cache.set('photo:' + id, Promise.resolve(url));
-          done(id);
-          changed();
-        }
-      } catch (x) { alert('사진을 올리지 못했습니다. ' + x.message); }
-      if (doc === target) { await save(); renderDoc(); }
-    }
-  });
-  return h('label', { class: 'addphoto noprint' }, text, input);
+  const upload = async e => {
+    const files = [...e.target.files], target = doc;
+    try {
+      for (let i = 0; i < files.length; i++) {
+        setStatus(`사진 올리는 중 ${i + 1}/${files.length}…`);
+        const url = await shrink(files[i]);
+        const { id } = await api('photoAdd', { data: url.split(',')[1] });
+        if (doc !== target) return;
+        cache.set('photo:' + id, Promise.resolve(url));
+        done(id);
+        changed();
+      }
+    } catch (x) { alert('사진을 올리지 못했습니다. ' + x.message); }
+    if (doc === target) { await save(); renderDoc(); }
+  };
+  const button = (name, attrs) => h('label', { class: 'addphoto' }, name,
+    h('input', { type: 'file', hidden: true, onchange: upload, ...attrs }));
+  // 안드로이드는 image/* 만 주면 갤러리 앱 대신 기본 사진 선택창이 떠서, 다른 형식을 함께 적어 앱 선택창을 띄운다.
+  const gallery = /Android/i.test(navigator.userAgent) ? 'image/*,application/octet-stream' : 'image/*';
+  return h('div', { class: 'addrow noprint' }, text && h('div', {}, text),
+    button('📷 촬영', { accept: 'image/*', capture: 'environment' }),
+    button('🖼 갤러리', { accept: gallery, multiple: many }));
 }
 
 function delButton(remove, id) {
@@ -287,7 +291,7 @@ function gallery(d) {
     h('div', { class: 'section' + (d.photos.length ? '' : ' noprint') }, '점검 사진'),
     h('div', { class: 'photos' }, d.photos.map((p, i) => h('div', { class: 'photo' },
       photoImg(p.id), T(p, 'caption', { placeholder: '' }), delButton(() => d.photos.splice(i, 1), p.id)))),
-    addPhoto('📷 사진 추가', id => d.photos.push({ id, caption: '' }), true)
+    addPhoto('', id => d.photos.push({ id, caption: '' }), true)
   ];
 }
 
@@ -337,7 +341,7 @@ const FORMS = {
     ]);
     const shot = (f, key) => h('td', { class: 'cell' },
       f[key] ? [photoImg(f[key], { class: 'thumb' }), delButton(() => { f[key] = ''; }, f[key])]
-        : addPhoto('📷 ' + (key === 'before' ? '개선 전' : '개선 후'), id => { f[key] = id; }));
+        : addPhoto(key === 'before' ? '개선 전' : '개선 후', id => { f[key] = id; }));
     return [
       paper(
         h('div', { class: 'note' }, '■ 화재의 예방 및 안전관리에 관한 법률 시행규칙 [별지 제12호서식]'),

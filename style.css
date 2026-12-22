@@ -47,13 +47,15 @@ button.check { border: 0; background: none; font-size: 12px; padding: 2px; color
 .thumb { max-width: 100%; max-height: 210px; display: block; margin: 0 auto; }
 .del { position: absolute; top: 2px; right: 2px; border: 0; border-radius: 50%; width: 26px; height: 26px; background: rgba(0,0,0,.65); color: #fff; }
 .cell { position: relative; }
-.addphoto { display: inline-block; border: 2px dashed #c62828; color: #c62828; border-radius: 10px; padding: 12px 18px; font-size: 15px; cursor: pointer; background: #fff; }
+.addphoto { display: inline-block; border: 2px dashed #c62828; color: #c62828; border-radius: 10px; padding: 12px 16px; font-size: 15px; cursor: pointer; background: #fff; white-space: nowrap; }
+.addrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.addrow > div { width: 100%; }
 .pagebtn { position: absolute; top: 6px; right: 8px; }
 
 @media print {
   @page { size: A4 portrait; margin: 7mm; }
   body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  header, .noprint, .addphoto, .del { display: none !important; }
+  header, .noprint, .addrow, .del { display: none !important; }
   .paperwrap { padding: 0; overflow: visible; }
   .paper { width: 196mm; margin: 0; padding: 0; box-shadow: none; break-after: page; }
   .paper:last-child, .paper:has(~ .paper.noprint:last-child) { break-after: auto; }
