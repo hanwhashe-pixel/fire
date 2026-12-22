@@ -434,7 +434,7 @@ const FORMS = {
     });
     return [paper(
       title('옥 내 소 화 전 설 비 점 검 일 지'),
-      table([9, 61, 8, 22], [tr(th('지역명'), td(T(d, 'area')), th('점검자'), td(T(d, 'inspector'))), tr(th(), td(), th('점검일자'), td(T(d, 'date')))]),
+      table([9, 61, 8, 22], [tr(span(th('지역명'), 0, 2), span(td(T(d, 'area')), 0, 2), th('점검자'), td(T(d, 'inspector'))), tr(th('점검일자'), td(T(d, 'date')))]),
       h('div', { class: 'section' }, '1. 점검내역'),
       table([5, 23, 7, 8, 6, 6, 6, 6, 6, 6, 6, 15], [
         h('tr', { class: 'tint' }, ['NO', '위치', '소화전 함상태', '호스중간 연결 금속구'].map(t => span(th(t), 0, 2)), span(th('호스(40A)'), 3), span(th('앵글V/V'), 2), span(th('노즐(40A)'), 2), span(th('비고'), 0, 2)),
