@@ -53,6 +53,34 @@ button.check { border: 0; background: none; font-size: 12px; padding: 2px; color
 .addrow > div { width: 100%; }
 .pagebtn { position: absolute; top: 6px; right: 8px; }
 
+/* 업무 수행 기록표: 법정 서식 A4 한 장 */
+.logform { padding: 34px 63px; min-height: 1123px; }
+.logform th { font-weight: 400; }
+.logform th, .logform td { font-size: 12.5px; }
+.logform .lawref { font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.logform .topline { gap: 0; margin-bottom: 4px; align-items: center; }
+.logform h2.title { font-size: 23px; }
+.logform .approve { width: 196px; }
+.logform .approve td, .logform .approve th { height: auto; }
+.logform .approve th { height: 27px; }
+.logform .approve td { height: 62px; }
+.logform .guide { font-size: 12px; margin-bottom: 3px; }
+.logform table.head td, .logform table.head th { height: 33px; }
+.logform table.items, .logform table.report { margin-top: -1px; }
+.logform table.items tr:first-child th { height: 29px; }
+.logform table.report td, .logform table.report th { height: 35px; }
+.logform table.items td { word-break: keep-all; }
+.logform table.items td:last-child { font-size: 11.5px; }
+.logform button.check { white-space: pre; }
+.logform table.items td.left { padding-left: 8px; }
+.sign { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.sign textarea.f { width: 110px; }
+.sign span { white-space: nowrap; }
+.spread { display: flex; justify-content: space-around; align-items: center; }
+.howto { font-size: 11px; line-height: 1.7; margin-top: 8px; padding-bottom: 8px; border-bottom: 1px solid #000; }
+.howto p { margin: 0; padding-left: 20px; text-indent: -12px; }
+.papersize { font-size: 10px; text-align: right; margin-top: 4px; }
+
 @media print {
   @page { size: A4 portrait; margin: 7mm; }
   body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -60,6 +88,7 @@ button.check { border: 0; background: none; font-size: 12px; padding: 2px; color
   .paperwrap { padding: 0; width: auto; min-width: 0; }
   .paper { width: 196mm; margin: 0; padding: 0; box-shadow: none; break-after: page; }
   .paper:last-child, .paper:has(~ .paper.noprint:last-child) { break-after: auto; }
+  .paper.logform { width: 667px; margin: 0 auto; padding: 0; min-height: 0; }
   body.one .paper:not(.printme) { display: none; }
   button.mark { background: none; }
   tr, .photo { break-inside: avoid; }
