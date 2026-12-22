@@ -441,7 +441,10 @@ const FORMS = {
         h('tr', { class: 'tint' }, ['수량', '외관', '상태', '외관', '상태', '수량', '상태'].map(t => th(t))),
         body
       ], 'compact'),
-      gallery(d))];
+      !d.photos.length && !doc.showPhotos && h('div', { class: 'noprint', style: 'margin-top:12px;text-align:center' },
+        h('button', { class: 'btn', onclick: () => { doc.showPhotos = true; renderDoc(); } }, '+ 점검 사진 넣기'))),
+      // 사진은 필요할 때만 다음 장에 (사진이 없으면 인쇄에서 빠짐)
+      (d.photos.length || doc.showPhotos) && h('div', { class: 'paper' + (d.photos.length ? '' : ' noprint') }, gallery(d))];
   },
 
   outdoor(d) {
