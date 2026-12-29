@@ -311,8 +311,8 @@ function fillAll() {
   if (doc.type === 'air') d.packs.concat(d.lines).forEach(r => r.checks.forEach((v, i) => put(r.checks, i, '양호')));
   if (doc.type === 'pump') d.rows.forEach(r => { if (r.kind === 'ok') r.v.forEach((v, i) => put(r.v, i, '양호')); });
   if (doc.type === 'indoor') d.rows.forEach(r => [0, 1, 3, 4, 5, 6, 8].forEach(i => put(r.v, i, 'O')));
-  if (doc.type === 'outdoor') d.sheets.forEach((s, n) => s.forEach(r => {
-    put(r.v, 0, n ? 'O' : '양호'); put(r.v, 1, n ? 'O' : '양호');
+  if (doc.type === 'outdoor') d.sheets.forEach(s => s.forEach(r => {
+    put(r.v, 0, '양호'); put(r.v, 1, '양호');
     [4, 6, 8].forEach(i => put(r.v, i, '양호'));
   }));
   if (doc.type === 'foam') d.tanks.forEach(t => t.checks.forEach(c => {
@@ -448,6 +448,8 @@ const FORMS = {
   },
 
   outdoor(d) {
+    // 예전에 O/X 로 적은 값(Sheet-2·3)은 양호/불량으로 바꿔 보여 줌
+    d.sheets.forEach(s => s.forEach(r => [0, 1].forEach(i => { r.v[i] = { O: '양호', X: '불량' }[r.v[i]] || r.v[i]; })));
     const sheets = d.sheets.map((list, n) => paper(
       n === 0 && approve(),
       h('h2', { class: 'title' }, `옥외소화전 점검 Sheet-${n + 1}`),
@@ -459,7 +461,7 @@ const FORMS = {
         tr((n ? ['40A', '65A'] : ['65A', '40A']).concat(['상태', '수량', '상태', '노즐', '상태']).map(t => th(t))),
         tr(span(th('외관상태'), 2), span(th('보유기준'), 7)),
         list.map(r => tr(td(T(r, 'no')), td(T(r, 'id')), td(T(r, 'loc')),
-          r.v.map((v, i) => td([0, 1].includes(i) ? M(r.v, i, n ? OX : OK) : [4, 6, 8].includes(i) ? M(r.v, i, OK) : T(r.v, i))),
+          r.v.map((v, i) => td([0, 1].includes(i) ? M(r.v, i, OK) : [4, 6, 8].includes(i) ? M(r.v, i, OK) : T(r.v, i))),
           td(T(r, 'note'))))
       ], 'compact'),
       rowButtons(list, () => ({ no: '', id: '', loc: '', v: ['', '', '3', '-', '', '2', '', '1', ''], note: '' })),
