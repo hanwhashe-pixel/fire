@@ -300,7 +300,7 @@ function delButton(remove, id) {
 function gallery(d) {
   return [
     h('div', { class: 'section' + (d.photos.length ? '' : ' noprint') }, '점검 사진'),
-    h('div', { class: 'photos' }, d.photos.map((p, i) => h('div', { class: 'photo' },
+    h('div', { class: 'photos' + (d.photos.length ? '' : ' noprint') }, d.photos.map((p, i) => h('div', { class: 'photo' },
       photoImg(p.id), T(p, 'caption', { placeholder: '' }), delButton(() => d.photos.splice(i, 1), p.id)))),
     addPhoto('', id => d.photos.push({ id, caption: '' }), true)
   ];
@@ -405,7 +405,7 @@ const FORMS = {
       paper(
         h('div', { class: 'section' }, '3. 점검 결과'),
         table([100], [h('tr', { style: 'height:200px' }, h('td', { class: 'left', style: 'vertical-align:top' }, T(d, 'summary', { placeholder: '1. ' })))]),
-        h('div', { class: 'section' }, '4. 점검 사진'),
+        h('div', { class: 'section' + (d.photos.length ? '' : ' noprint') }, '4. 점검 사진'),
         gallery(d).slice(1))
     ];
   },
