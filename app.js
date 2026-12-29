@@ -185,6 +185,8 @@ function renderDoc() {
       }, '삭제'),
       // 개인 메모: 머리줄 안에 두어 아래로 내려도 계속 보임. 머리줄은 인쇄되지 않음 (다음 달·분기에도 이어짐)
       h('div', { class: 'memo' }, h('span', {}, '📝'), T(d, 'memo', { rows: 2, placeholder: '내 메모 (인쇄되지 않음)' }))),
+    // 공기호흡기 대장은 A4 가로로 인쇄
+    doc.type === 'air' ? h('style', {}, '@media print { @page { size: A4 landscape; margin: 7mm; } }') : '',
     h('div', { class: 'paperwrap' }, FORMS[doc.type](d)));
   scrollTo(0, y);
 }
@@ -204,7 +206,15 @@ addEventListener('beforeprint', () => document.querySelectorAll('.logform').forE
   const height = [...p.children].reduce((sum, c) => sum + c.offsetHeight, 0) + 20;
   if (height > 1060) p.style.zoom = 1060 / height;
 }));
-addEventListener('afterprint', () => document.querySelectorAll('.logform').forEach(p => { p.style.zoom = ''; }));
+// 가로 종이(인쇄 영역 높이 약 730px)도 조금 넘치면 줄여서 한 장에. 사진이 많으면 다음 장으로 넘긴다
+addEventListener('beforeprint', () => document.querySelectorAll('.paper.land').forEach(p => {
+  p.style.zoom = '';
+  p.style.minHeight = '0';
+  const height = p.lastElementChild.getBoundingClientRect().bottom - p.firstElementChild.getBoundingClientRect().top;
+  if (height > 730 && height < 730 * 1.35) p.style.zoom = 730 / height;
+  p.style.minHeight = '';
+}));
+addEventListener('afterprint', () => document.querySelectorAll('.logform, .land').forEach(p => { p.style.zoom = ''; }));
 
 /* ───── 입력 부품 ───── */
 // 글자 칸
@@ -393,9 +403,9 @@ const FORMS = {
     return [
       paper(
         approve(),
-        h('h2', { class: 'title', style: 'margin:60px 0 50px' }, `‘${doc.period.slice(2, 4)}년 공기호흡기/에어라인 마스크점검 대장`),
-        h('div', { style: 'text-align:right;margin-bottom:60px;width:220px;margin-left:auto' }, T(d, 'team'), T(d, 'date', { placeholder: '2026.12.00(목)' })),
-        asset('diagram', { style: 'width:100%' })),
+        h('h2', { class: 'title', style: 'margin:20px 0 24px' }, `‘${doc.period.slice(2, 4)}년 공기호흡기/에어라인 마스크점검 대장`),
+        h('div', { style: 'text-align:right;margin-bottom:24px;width:220px;margin-left:auto' }, T(d, 'team'), T(d, 'date', { placeholder: '2026.12.00(목)' })),
+        asset('diagram', { style: 'display:block;width:82%;margin:0 auto' })),
       paper(
         h('div', { class: 'topline', style: 'border:1px solid #000;padding:8px' }, h('b', { style: 'font-size:17px' }, `■ 공기호흡기/에어라인마스크 월간 점검 결과(${month}월)`), asset('logo', { style: 'height:42px' })),
         h('div', { class: 'section' }, '1. 개요'),
@@ -407,7 +417,7 @@ const FORMS = {
         table([100], [h('tr', { style: 'height:200px' }, h('td', { class: 'left', style: 'vertical-align:top' }, T(d, 'summary', { placeholder: '1. ' })))]),
         h('div', { class: 'section' + (d.photos.length ? '' : ' noprint') }, '4. 점검 사진'),
         gallery(d).slice(1))
-    ];
+    ].map(p => (p.classList.add('land'), p));
   },
 
   pump(d) {

@@ -53,6 +53,9 @@ button.check { border: 0; background: none; font-size: 12px; padding: 2px; color
 .addrow > div { width: 100%; }
 .pagebtn { position: absolute; top: 6px; right: 8px; }
 
+/* A4 가로 (공기호흡기 대장) */
+.paper.land { width: 1123px; min-height: 794px; }
+
 /* 업무 수행 기록표: 법정 서식 A4 한 장 */
 .logform { padding: 34px 63px; min-height: 1123px; }
 .logform th { font-weight: 400; }
@@ -87,6 +90,7 @@ button.check { border: 0; background: none; font-size: 12px; padding: 2px; color
 /* PDF 내려받기: 화면 밖에 복사해 둔 종이 */
 .pdfbox { position: absolute; left: -10000px; top: 0; width: 794px; }
 .pdfbox.pdfshot { position: static; background: #fff; color: #000; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+.pdfbox:has(.land) { width: 1123px; }
 .pdfbox .paper { margin: 0; box-shadow: none; }
 .pdfbox button.mark { background: none; }
 
@@ -97,6 +101,7 @@ button.check { border: 0; background: none; font-size: 12px; padding: 2px; color
   .paperwrap { padding: 0; width: auto; min-width: 0; }
   .paper { width: 196mm; margin: 0; padding: 0; box-shadow: none; break-after: page; }
   .paper:last-child, .paper:has(~ .paper.noprint:last-child) { break-after: auto; }
+  .paper.land { width: 283mm; min-height: 0; }
   .paper.logform { width: 667px; margin: 0 auto; padding: 0; min-height: 0; }
   body.one .paper:not(.printme) { display: none; }
   button.mark { background: none; }
