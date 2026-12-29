@@ -84,6 +84,12 @@ button.check { border: 0; background: none; font-size: 12px; padding: 2px; color
 .memo { flex-basis: 100%; display: flex; gap: 6px; align-items: flex-start; background: #fffbe6; border: 1px solid #e6d27a; border-radius: 8px; padding: 6px 10px; font-size: 14px; }
 .memo textarea.f { min-height: 2.7em; max-height: 6.8em; overflow-y: auto; text-align: left; }
 
+/* PDF 내려받기: 화면 밖에 복사해 둔 종이 */
+.pdfbox { position: absolute; left: -10000px; top: 0; width: 794px; }
+.pdfbox.pdfshot { position: static; background: #fff; color: #000; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+.pdfbox .paper { margin: 0; box-shadow: none; }
+.pdfbox button.mark { background: none; }
+
 @media print {
   @page { size: A4 portrait; margin: 7mm; }
   body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

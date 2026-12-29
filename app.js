@@ -176,6 +176,7 @@ function renderDoc() {
       h('span', { id: 'status' }, ''),
       h('button', { class: 'btn', onclick: fillAll }, '전체 양호'),
       h('button', { class: 'btn main', onclick: () => print_() }, '인쇄'),
+      h('button', { class: 'btn main', onclick: () => savePdf() }, 'PDF 저장'),
       h('button', {
         class: 'btn small', onclick: async () => {
           if (!confirm(`${label(doc.type, doc.period)} 양식을 삭제할까요?`)) return;
