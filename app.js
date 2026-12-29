@@ -182,7 +182,10 @@ function renderDoc() {
           try { await api('remove', doc); dirty = false; location.hash = ''; renderHome(); } catch (x) { alert(x.message); }
         }
       }, '삭제')),
-    h('div', { class: 'paperwrap' }, FORMS[doc.type](d)));
+    h('div', { class: 'paperwrap' },
+      // 인쇄되지 않는 개인 메모 (다음 달·분기에도 이어짐)
+      h('div', { class: 'memo noprint' }, h('b', {}, '📝 내 메모 (인쇄되지 않음)'), T(d, 'memo', { rows: 3, placeholder: '여기에 적어 두세요' })),
+      FORMS[doc.type](d)));
   scrollTo(0, y);
 }
 
@@ -466,9 +469,7 @@ const FORMS = {
       ], 'compact'),
       rowButtons(list, () => ({ no: '', id: '', loc: '', v: ['', '', '3', '-', '', '2', '', '1', ''], note: '' })),
       n === d.sheets.length - 1 && [table([25, 75], [h('tr', { style: 'height:110px' }, th('특이사항'), h('td', { class: 'left' }, T(d, 'special')))]), gallery(d)]));
-    // 인쇄되지 않는 개인 메모 (다음 분기에도 이어짐)
-    const memo = h('div', { class: 'memo noprint' }, h('b', {}, '📝 내 메모 (인쇄되지 않음)'), T(d, 'memo', { rows: 3, placeholder: '여기에 적어 두세요' }));
-    return [memo, sheets];
+    return sheets;
   },
 
   foam(d) {
