@@ -181,11 +181,10 @@ function renderDoc() {
           if (!confirm(`${label(doc.type, doc.period)} 양식을 삭제할까요?`)) return;
           try { await api('remove', doc); dirty = false; location.hash = ''; renderHome(); } catch (x) { alert(x.message); }
         }
-      }, '삭제')),
-    h('div', { class: 'paperwrap' },
-      // 인쇄되지 않는 개인 메모 (다음 달·분기에도 이어짐)
-      h('div', { class: 'memo noprint' }, h('b', {}, '📝 내 메모 (인쇄되지 않음)'), T(d, 'memo', { rows: 3, placeholder: '여기에 적어 두세요' })),
-      FORMS[doc.type](d)));
+      }, '삭제'),
+      // 개인 메모: 머리줄 안에 두어 아래로 내려도 계속 보임. 머리줄은 인쇄되지 않음 (다음 달·분기에도 이어짐)
+      h('div', { class: 'memo' }, h('span', {}, '📝'), T(d, 'memo', { rows: 2, placeholder: '내 메모 (인쇄되지 않음)' }))),
+    h('div', { class: 'paperwrap' }, FORMS[doc.type](d)));
   scrollTo(0, y);
 }
 
