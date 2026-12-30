@@ -185,8 +185,8 @@ function renderDoc() {
       }, '삭제'),
       // 개인 메모: 머리줄 안에 두어 아래로 내려도 계속 보임. 머리줄은 인쇄되지 않음 (다음 달·분기에도 이어짐)
       h('div', { class: 'memo' }, h('span', {}, '📝'), T(d, 'memo', { rows: 2, placeholder: '내 메모 (인쇄되지 않음)' }))),
-    // 공기호흡기 대장은 A4 가로로 인쇄
-    doc.type === 'air' ? h('style', {}, '@media print { @page { size: A4 landscape; margin: 7mm; } }') : '',
+    // 공기호흡기 대장과 폼 소화설비는 A4 가로로 인쇄
+    ['air', 'foam'].includes(doc.type) ? h('style', {}, '@media print { @page { size: A4 landscape; margin: 7mm; } }') : '',
     h('div', { class: 'paperwrap' }, FORMS[doc.type](d)));
   scrollTo(0, y);
 }
@@ -497,11 +497,11 @@ const FORMS = {
           tr(span(th('보유분 폼(소방차 및 차고)'), 2), span(td(`${sum('수성막포', true)}L(수성막포) + ${sum('알콜포', true)}L(알콜포)`), 4))
         ]),
         rowButtons(d.list, () => ({ area: '', kind: '', capacity: '', installed: '', note: '' }))),
-      paper(printOne(), asset('map', { style: 'width:100%' })),
+      paper(printOne(), asset('map', { style: 'display:block;max-width:100%;max-height:690px;margin:0 auto' })),
       d.tanks.map((t, n) => {
         const body = [];
         const groups = [...new Set(t.checks.map(c => c.group))];
-        groups.forEach((g, gi) => t.checks.filter(c => c.group === g).forEach((c, i, all) => body.push(h('tr', { style: 'height:27px' },
+        groups.forEach((g, gi) => t.checks.filter(c => c.group === g).forEach((c, i, all) => body.push(h('tr', { style: 'height:21px' },
           i === 0 && span(td(String(gi + 1)), 0, all.length), i === 0 && span(h('td', { style: 'white-space:pre-line' }, g), 0, all.length),
           h('td', { class: 'left' }, c.name), td(M(c, 'mark', FOAM)), td(T(c, 'result')), td(T(c, 'note'))))));
         const spec = (a, ak, b, bk) => tr(th(a), td(T(t, ak)), th(b), td(T(t, bk)));
@@ -516,7 +516,7 @@ const FORMS = {
           table([5, 17, 28, 8, 24, 18], [tr(th('NO'), span(th('점 검 항 목'), 2), span(th('점 검 결 과'), 2), th('비 고')), body]));
       }),
       h('div', { class: 'paper' + (d.photos.length ? '' : ' noprint') }, gallery(d))
-    ];
+    ].flat().map(p => (p.classList.add('land'), p));
   }
 };
 
