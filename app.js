@@ -176,12 +176,17 @@ function renderDoc() {
       h('span', { id: 'status' }, ''),
       h('button', { class: 'btn', onclick: fillAll }, '전체 양호'),
       h('button', { class: 'btn main', onclick: () => print_() }, '인쇄'),
+      h('button', { class: 'btn main', onclick: () => savePdf() }, 'PDF 저장'),
       h('button', {
         class: 'btn small', onclick: async () => {
           if (!confirm(`${label(doc.type, doc.period)} 양식을 삭제할까요?`)) return;
           try { await api('remove', doc); dirty = false; location.hash = ''; renderHome(); } catch (x) { alert(x.message); }
         }
-      }, '삭제')),
+      }, '삭제'),
+      // 개인 메모: 머리줄 안에 두어 아래로 내려도 계속 보임. 머리줄은 인쇄되지 않음 (다음 달·분기에도 이어짐)
+      h('div', { class: 'memo' }, h('span', {}, '📝'), T(d, 'memo', { rows: 2, placeholder: '내 메모 (인쇄되지 않음)' }))),
+    // 공기호흡기 대장과 폼 소화설비는 A4 가로로 인쇄
+    ['air', 'foam'].includes(doc.type) ? h('style', {}, '@media print { @page { size: A4 landscape; margin: 7mm; } }') : '',
     h('div', { class: 'paperwrap' }, FORMS[doc.type](d)));
   scrollTo(0, y);
 }
@@ -194,6 +199,22 @@ async function print_(paper) {
   print();
   if (paper) { document.body.classList.remove('one'); paper.classList.remove('printme'); }
 }
+
+// 길게 적어 넘치면 인쇄할 때만 줄여서 한 장에 맞춘다 (A4 인쇄 영역 높이 약 1060px)
+addEventListener('beforeprint', () => document.querySelectorAll('.logform').forEach(p => {
+  p.style.zoom = '';
+  const height = [...p.children].reduce((sum, c) => sum + c.offsetHeight, 0) + 20;
+  if (height > 1060) p.style.zoom = 1060 / height;
+}));
+// 가로 종이(인쇄 영역 높이 약 730px)도 조금 넘치면 줄여서 한 장에. 사진이 많으면 다음 장으로 넘긴다
+addEventListener('beforeprint', () => document.querySelectorAll('.paper.land').forEach(p => {
+  p.style.zoom = '';
+  p.style.minHeight = '0';
+  const height = p.lastElementChild.getBoundingClientRect().bottom - p.firstElementChild.getBoundingClientRect().top;
+  if (height > 730 && height < 730 * 1.35) p.style.zoom = 730 / height;
+  p.style.minHeight = '';
+}));
+addEventListener('afterprint', () => document.querySelectorAll('.logform, .land').forEach(p => { p.style.zoom = ''; }));
 
 /* ───── 입력 부품 ───── */
 // 글자 칸
@@ -216,7 +237,7 @@ function M(obj, key, options) {
 // [✓] 선택
 function C(obj, key, value, text) {
   return h('button', { class: 'check', type: 'button', onclick: () => { obj[key] = obj[key] === value ? '' : value; changed(); renderDoc(); } },
-    `[${obj[key] === value ? '✓' : '  '}] ${text || value}`);
+    `[${obj[key] === value ? '✓' : '\u00a0\u00a0'}] ${text || value}`);
 }
 const tr = (...c) => h('tr', {}, ...c);
 const td = (...c) => h('td', {}, ...c);
@@ -250,24 +271,28 @@ async function shrink(file) {
 }
 
 function addPhoto(text, done, many) {
-  const input = h('input', {
-    type: 'file', accept: 'image/*', multiple: many, hidden: true, onchange: async e => {
-      const files = [...e.target.files], target = doc;
-      try {
-        for (let i = 0; i < files.length; i++) {
-          setStatus(`사진 올리는 중 ${i + 1}/${files.length}…`);
-          const url = await shrink(files[i]);
-          const { id } = await api('photoAdd', { data: url.split(',')[1] });
-          if (doc !== target) return;
-          cache.set('photo:' + id, Promise.resolve(url));
-          done(id);
-          changed();
-        }
-      } catch (x) { alert('사진을 올리지 못했습니다. ' + x.message); }
-      if (doc === target) { await save(); renderDoc(); }
-    }
-  });
-  return h('label', { class: 'addphoto noprint' }, text, input);
+  const upload = async e => {
+    const files = [...e.target.files], target = doc;
+    try {
+      for (let i = 0; i < files.length; i++) {
+        setStatus(`사진 올리는 중 ${i + 1}/${files.length}…`);
+        const url = await shrink(files[i]);
+        const { id } = await api('photoAdd', { data: url.split(',')[1] });
+        if (doc !== target) return;
+        cache.set('photo:' + id, Promise.resolve(url));
+        done(id);
+        changed();
+      }
+    } catch (x) { alert('사진을 올리지 못했습니다. ' + x.message); }
+    if (doc === target) { await save(); renderDoc(); }
+  };
+  const button = (name, attrs) => h('label', { class: 'addphoto' }, name,
+    h('input', { type: 'file', hidden: true, onchange: upload, ...attrs }));
+  // 안드로이드는 image/* 만 주면 갤러리 앱 대신 기본 사진 선택창이 떠서, 다른 형식을 함께 적어 앱 선택창을 띄운다.
+  const gallery = /Android/i.test(navigator.userAgent) ? 'image/*,application/octet-stream' : 'image/*';
+  return h('div', { class: 'addrow noprint' }, text && h('div', {}, text),
+    button('📷 촬영', { accept: 'image/*', capture: 'environment' }),
+    button('🖼 갤러리', { accept: gallery, multiple: many }));
 }
 
 function delButton(remove, id) {
@@ -285,9 +310,9 @@ function delButton(remove, id) {
 function gallery(d) {
   return [
     h('div', { class: 'section' + (d.photos.length ? '' : ' noprint') }, '점검 사진'),
-    h('div', { class: 'photos' }, d.photos.map((p, i) => h('div', { class: 'photo' },
+    h('div', { class: 'photos' + (d.photos.length ? '' : ' noprint') }, d.photos.map((p, i) => h('div', { class: 'photo' },
       photoImg(p.id), T(p, 'caption', { placeholder: '' }), delButton(() => d.photos.splice(i, 1), p.id)))),
-    addPhoto('📷 사진 추가', id => d.photos.push({ id, caption: '' }), true)
+    addPhoto('', id => d.photos.push({ id, caption: '' }), true)
   ];
 }
 
@@ -299,8 +324,8 @@ function fillAll() {
   if (doc.type === 'air') d.packs.concat(d.lines).forEach(r => r.checks.forEach((v, i) => put(r.checks, i, '양호')));
   if (doc.type === 'pump') d.rows.forEach(r => { if (r.kind === 'ok') r.v.forEach((v, i) => put(r.v, i, '양호')); });
   if (doc.type === 'indoor') d.rows.forEach(r => [0, 1, 3, 4, 5, 6, 8].forEach(i => put(r.v, i, 'O')));
-  if (doc.type === 'outdoor') d.sheets.forEach((s, n) => s.forEach(r => {
-    put(r.v, 0, n ? 'O' : '양호'); put(r.v, 1, n ? 'O' : '양호');
+  if (doc.type === 'outdoor') d.sheets.forEach(s => s.forEach(r => {
+    put(r.v, 0, '양호'); put(r.v, 1, '양호');
     [4, 6, 8].forEach(i => put(r.v, i, '양호'));
   }));
   if (doc.type === 'foam') d.tanks.forEach(t => t.checks.forEach(c => {
@@ -317,38 +342,42 @@ const OK = ['', '양호', '불량'], OX = ['', 'O', 'X'], FOAM = ['', '○', '�
 
 const FORMS = {
   log(d) {
-    const head = table([17, 14, 21, 11, 12, 12, 13], [
-      tr(th('수행일자'), span(td(T(d, 'date', { placeholder: '’26. 12. 1.' })), 3), th('수행자'), span(td(T(d, 'performer')), 2)),
-      tr(span(th('소방안전\n관리대상물'), 0, 4), th('상호'), td(T(d, 'company')), th('등급'), span(td(['특급', '1급', '2급', '3급'].map(g => C(d, 'grade', g))), 3)),
+    // 법정 서식([별지 제12호서식]) 그대로: 칸 비율·높이를 원본 A4 한 장에 맞춘다
+    const head = table([18.5, 14.4, 15.7, 7.2, 12.1, 14.7, 17.4], [
+      tr(th('수행일자'), span(td(T(d, 'date', { placeholder: '’26. 12. 1.' })), 3), th('수행자'),
+        span(td(h('div', { class: 'sign' }, T(d, 'performer'), h('span', {}, '(서명)'))), 2)),
+      tr(span(th('소방안전', h('br'), '관리대상물'), 0, 4), th('상호'), span(td(T(d, 'company')), 2), th('등급'),
+        span(td(h('div', { class: 'spread' }, ['특급', '1급', '2급', '3급'].map(g => C(d, 'grade', g)))), 2)),
       tr(th('소재지'), span(td(T(d, 'address')), 5)),
-      tr(th('지하층'), th('지상층'), th('연면적(㎡)'), span(th('바닥면적(㎡)'), 2), th('동수')),
-      tr(td(T(d, 'basement')), td(T(d, 'floors')), td(T(d, 'area')), span(td(T(d, 'floorArea')), 2), td(T(d, 'buildings')))
-    ]);
-    head.querySelector('th[rowspan]').style.whiteSpace = 'pre-line';
-    const items = table([17, 48, 13, 22], [
+      tr(th('지하층'), th('지상층'), span(th('연면적(㎡)'), 2), th('바닥면적(㎡)'), th('동수')),
+      tr(td(T(d, 'basement')), td(T(d, 'floors')), span(td(T(d, 'area')), 2), td(T(d, 'floorArea')), td(T(d, 'buildings')))
+    ], 'head');
+    const heights = [108, 108, 162, 108];
+    const items = table([18.5, 55.3, 12.6, 13.6], [
       tr(th('항 목'), th('확인내용'), th('확인결과'), th('조치사항')),
-      d.items.map(i => h('tr', { style: 'height:100px' }, th(T(i, 'name')), h('td', { class: 'left' }, T(i, 'text')),
-        td(C(i, 'result', '양호'), h('br'), C(i, 'result', '불량')), td(T(i, 'action'))))
-    ]);
-    const report = table([17, 16, 45, 22], [
+      d.items.map((i, n) => h('tr', { style: `height:${heights[n] || 108}px` }, th(T(i, 'name')), h('td', { class: 'left' }, T(i, 'text')),
+        td(C(i, 'result', '양호'), h('div', { style: 'height:6px' }), C(i, 'result', '불량')), td(T(i, 'action'))))
+    ], 'items');
+    const report = table([18.5, 17.7, 37.6, 26.2], [
       tr(span(th('불량사항', h('br'), '개선보고'), 0, 3), th('보고일시'), th('보고방법'), th('보고받은 사람')),
-      tr(td(T(d, 'reportDate')), td(['대면', '서면', '정보통신'].map(v => C(d, 'method', v))), td(T(d, 'receiver'))),
-      tr(th('조치방법'), span(td(['이전', '제거', '수리·교체', '기타'].map(v => C(d, 'fix', v))), 2))
-    ]);
+      tr(td(T(d, 'reportDate')), td(h('div', { class: 'spread' }, ['대면', '서면', '정보통신'].map(v => C(d, 'method', v)))), td(T(d, 'receiver'))),
+      tr(th('조치방법'), span(td(h('div', { class: 'spread' }, ['이전', '제거', '수리·교체', '기타'].map(v => C(d, 'fix', v)))), 2))
+    ], 'report');
     const shot = (f, key) => h('td', { class: 'cell' },
       f[key] ? [photoImg(f[key], { class: 'thumb' }), delButton(() => { f[key] = ''; }, f[key])]
-        : addPhoto('📷 ' + (key === 'before' ? '개선 전' : '개선 후'), id => { f[key] = id; }));
+        : addPhoto(key === 'before' ? '개선 전' : '개선 후', id => { f[key] = id; }));
     return [
-      paper(
-        h('div', { class: 'note' }, '■ 화재의 예방 및 안전관리에 관한 법률 시행규칙 [별지 제12호서식]'),
+      h('div', { class: 'paper logform' },
+        h('div', { class: 'lawref' }, '■ 화재의 예방 및 안전관리에 관한 법률 시행규칙 [별지 제12호서식]'),
         title('소방안전관리자 업무 수행 기록표'),
-        h('div', { class: 'note' }, '※ [ ]에는 해당되는 곳에 √표를 합니다.'),
+        h('div', { class: 'guide' }, '※ [  ]에는 해당되는 곳에 √표를 합니다.'),
         head, items, report,
-        h('div', { class: 'note' }, '※ 작성요령', h('br'),
-          '1. 소방안전관리대상물의 소방안전관리자는 소방안전관리업무를 수행한 날을 포함하여 월 1회 이상 작성', h('br'),
-          '2. 당해연도 소방계획서 및 소방시설등(최초점검, 작동점검, 종합점검) 점검표에 따른 점검항목을 참고하여 작성', h('br'),
-          '3. 소방안전관리대상물의 특성에 따라 기타사항에 추가항목을 작성', h('br'),
-          '4. 경보설비의 수신기, 소화설비의 제어반 및 가압송수장치(펌프 등)를 중점적으로 확인하여 작성')),
+        h('div', { class: 'howto' }, h('div', {}, '※ 작성요령'),
+          ['1. 소방안전관리대상물의 소방안전관리자는 소방안전관리업무를 수행한 날을 포함하여 월 1회 이상 작성',
+            '2. 당해연도 소방계획서 및 소방시설등(최초점검, 작동점검, 종합점검) 점검표에 따른 점검항목을 참고하여 작성',
+            '3. 소방안전관리대상물의 특성에 따라 기타사항에 추가항목을 작성',
+            '4. 경보설비의 수신기, 소화설비의 제어반 및 가압송수장치(펌프 등)를 중점적으로 확인하여 작성'].map(t => h('p', {}, t))),
+        h('div', { class: 'papersize' }, '210mm×297mm[백상지(80g/㎡) 또는 중질지(80g/㎡)]')),
       h('div', { class: 'paper' + (d.fixes.length ? '' : ' noprint') },
         h('div', { class: 'section' }, '현장 조치 내용'),
         table([33, 33, 17, 17], [
@@ -374,9 +403,9 @@ const FORMS = {
     return [
       paper(
         approve(),
-        h('h2', { class: 'title', style: 'margin:60px 0 50px' }, `‘${doc.period.slice(2, 4)}년 공기호흡기/에어라인 마스크점검 대장`),
-        h('div', { style: 'text-align:right;margin-bottom:60px;width:220px;margin-left:auto' }, T(d, 'team'), T(d, 'date', { placeholder: '2026.12.00(목)' })),
-        asset('diagram', { style: 'width:100%' })),
+        h('h2', { class: 'title', style: 'margin:20px 0 24px' }, `‘${doc.period.slice(2, 4)}년 공기호흡기/에어라인 마스크점검 대장`),
+        h('div', { style: 'text-align:right;margin-bottom:24px;width:220px;margin-left:auto' }, T(d, 'team'), T(d, 'date', { placeholder: '2026.12.00(목)' })),
+        asset('diagram', { style: 'display:block;width:82%;margin:0 auto' })),
       paper(
         h('div', { class: 'topline', style: 'border:1px solid #000;padding:8px' }, h('b', { style: 'font-size:17px' }, `■ 공기호흡기/에어라인마스크 월간 점검 결과(${month}월)`), asset('logo', { style: 'height:42px' })),
         h('div', { class: 'section' }, '1. 개요'),
@@ -386,9 +415,9 @@ const FORMS = {
       paper(
         h('div', { class: 'section' }, '3. 점검 결과'),
         table([100], [h('tr', { style: 'height:200px' }, h('td', { class: 'left', style: 'vertical-align:top' }, T(d, 'summary', { placeholder: '1. ' })))]),
-        h('div', { class: 'section' }, '4. 점검 사진'),
+        h('div', { class: 'section' + (d.photos.length ? '' : ' noprint') }, '4. 점검 사진'),
         gallery(d).slice(1))
-    ];
+    ].map(p => (p.classList.add('land'), p));
   },
 
   pump(d) {
@@ -418,17 +447,22 @@ const FORMS = {
     });
     return [paper(
       title('옥 내 소 화 전 설 비 점 검 일 지'),
-      table([9, 61, 8, 22], [tr(th('지역명'), td(T(d, 'area')), th('점검자'), td(T(d, 'inspector'))), tr(th(), td(), th('점검일자'), td(T(d, 'date')))]),
+      table([9, 61, 8, 22], [tr(span(th('지역명'), 0, 2), span(td(T(d, 'area')), 0, 2), th('점검자'), td(T(d, 'inspector'))), tr(th('점검일자'), td(T(d, 'date')))]),
       h('div', { class: 'section' }, '1. 점검내역'),
       table([5, 23, 7, 8, 6, 6, 6, 6, 6, 6, 6, 15], [
         h('tr', { class: 'tint' }, ['NO', '위치', '소화전 함상태', '호스중간 연결 금속구'].map(t => span(th(t), 0, 2)), span(th('호스(40A)'), 3), span(th('앵글V/V'), 2), span(th('노즐(40A)'), 2), span(th('비고'), 0, 2)),
         h('tr', { class: 'tint' }, ['수량', '외관', '상태', '외관', '상태', '수량', '상태'].map(t => th(t))),
         body
       ], 'compact'),
-      gallery(d))];
+      !d.photos.length && !doc.showPhotos && h('div', { class: 'noprint', style: 'margin-top:12px;text-align:center' },
+        h('button', { class: 'btn', onclick: () => { doc.showPhotos = true; renderDoc(); } }, '+ 점검 사진 넣기'))),
+      // 사진은 필요할 때만 다음 장에 (사진이 없으면 인쇄에서 빠짐)
+      (d.photos.length || doc.showPhotos) && h('div', { class: 'paper' + (d.photos.length ? '' : ' noprint') }, gallery(d))];
   },
 
   outdoor(d) {
+    // 예전에 O/X 로 적은 값(Sheet-2·3)은 양호/불량으로 바꿔 보여 줌
+    d.sheets.forEach(s => s.forEach(r => [0, 1].forEach(i => { r.v[i] = { O: '양호', X: '불량' }[r.v[i]] || r.v[i]; })));
     const sheets = d.sheets.map((list, n) => paper(
       n === 0 && approve(),
       h('h2', { class: 'title' }, `옥외소화전 점검 Sheet-${n + 1}`),
@@ -440,7 +474,7 @@ const FORMS = {
         tr((n ? ['40A', '65A'] : ['65A', '40A']).concat(['상태', '수량', '상태', '노즐', '상태']).map(t => th(t))),
         tr(span(th('외관상태'), 2), span(th('보유기준'), 7)),
         list.map(r => tr(td(T(r, 'no')), td(T(r, 'id')), td(T(r, 'loc')),
-          r.v.map((v, i) => td([0, 1].includes(i) ? M(r.v, i, n ? OX : OK) : [4, 6, 8].includes(i) ? M(r.v, i, OK) : T(r.v, i))),
+          r.v.map((v, i) => td([0, 1].includes(i) ? M(r.v, i, OK) : [4, 6, 8].includes(i) ? M(r.v, i, OK) : T(r.v, i))),
           td(T(r, 'note'))))
       ], 'compact'),
       rowButtons(list, () => ({ no: '', id: '', loc: '', v: ['', '', '3', '-', '', '2', '', '1', ''], note: '' })),
@@ -463,11 +497,11 @@ const FORMS = {
           tr(span(th('보유분 폼(소방차 및 차고)'), 2), span(td(`${sum('수성막포', true)}L(수성막포) + ${sum('알콜포', true)}L(알콜포)`), 4))
         ]),
         rowButtons(d.list, () => ({ area: '', kind: '', capacity: '', installed: '', note: '' }))),
-      paper(printOne(), asset('map', { style: 'width:100%' })),
+      paper(printOne(), asset('map', { style: 'display:block;max-width:100%;max-height:690px;margin:0 auto' })),
       d.tanks.map((t, n) => {
         const body = [];
         const groups = [...new Set(t.checks.map(c => c.group))];
-        groups.forEach((g, gi) => t.checks.filter(c => c.group === g).forEach((c, i, all) => body.push(h('tr', { style: 'height:27px' },
+        groups.forEach((g, gi) => t.checks.filter(c => c.group === g).forEach((c, i, all) => body.push(h('tr', { style: 'height:21px' },
           i === 0 && span(td(String(gi + 1)), 0, all.length), i === 0 && span(h('td', { style: 'white-space:pre-line' }, g), 0, all.length),
           h('td', { class: 'left' }, c.name), td(M(c, 'mark', FOAM)), td(T(c, 'result')), td(T(c, 'note'))))));
         const spec = (a, ak, b, bk) => tr(th(a), td(T(t, ak)), th(b), td(T(t, bk)));
@@ -482,7 +516,7 @@ const FORMS = {
           table([5, 17, 28, 8, 24, 18], [tr(th('NO'), span(th('점 검 항 목'), 2), span(th('점 검 결 과'), 2), th('비 고')), body]));
       }),
       h('div', { class: 'paper' + (d.photos.length ? '' : ' noprint') }, gallery(d))
-    ];
+    ].flat().map(p => (p.classList.add('land'), p));
   }
 };
 
